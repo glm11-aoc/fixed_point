@@ -1,207 +1,70 @@
-use core::contracts;
-use std::ops::{Add, Div, Mul, Neg, Rem, Sub};
+use crate::{Add, Div, Mul, Neg, Rem, Sub};
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub struct FixedPoint {
-    pub val: i128,
+    val: i128,
 }
 
-impl Add for FixedPoint {
-    type Output = FixedPoint;
+impl FixedPoint {
+    pub const MIN: FixedPoint = FixedPoint { val: i128::MIN };
+    pub const MAX: FixedPoint = FixedPoint { val: i128::MAX };
 
-    fn add(self, rhs: FixedPoint) -> Self::Output {
-        &self + &rhs
+    pub fn new(val: i128) -> Self {
+        FixedPoint { val: val << 8 }
     }
 }
 
-impl Add<FixedPoint> for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn add(self, rhs: FixedPoint) -> Self::Output {
-        self + &rhs
+fn fixed_point_add(lhs: &FixedPoint, rhs: &FixedPoint) -> FixedPoint {
+    FixedPoint {
+        val: lhs.val + rhs.val,
     }
 }
 
-impl Add<&FixedPoint> for FixedPoint {
-    type Output = FixedPoint;
+Add!(FixedPoint, FixedPoint => FixedPoint, { fixed_point_add });
 
-    fn add(self, rhs: &FixedPoint) -> Self::Output {
-        &self + rhs
+fn fixed_point_div(lhs: &FixedPoint, rhs: &FixedPoint) -> FixedPoint {
+    let a = lhs.val;
+    let b = rhs.val;
+
+    let q = a / b;
+    let r = a % b;
+    let frac = (r << 8) / b;
+
+    FixedPoint {
+        val: (q << 8) + frac,
     }
 }
 
-impl Add for &FixedPoint {
-    type Output = FixedPoint;
+Div!(FixedPoint, FixedPoint => FixedPoint, {fixed_point_div});
 
-    fn add(self, rhs: &FixedPoint) -> Self::Output {
-        FixedPoint {
-            val: self.val + rhs.val,
-        }
+fn fixed_point_mul(lhs: &FixedPoint, rhs: &FixedPoint) -> FixedPoint {
+    FixedPoint {
+        val: lhs.val * (rhs.val >> 8),
     }
 }
 
-impl Div for FixedPoint {
-    type Output = FixedPoint;
+Mul!(FixedPoint, FixedPoint => FixedPoint, { fixed_point_mul });
 
-    fn div(self, rhs: FixedPoint) -> Self::Output {
-        &self / &rhs
+fn fixed_point_neg(val: &FixedPoint) -> FixedPoint {
+    FixedPoint { val: -val.val }
+}
+
+Neg!(FixedPoint, { fixed_point_neg });
+
+fn fixed_point_rem(lhs: &FixedPoint, rhs: &FixedPoint) -> FixedPoint {
+    let a = lhs.val;
+    let b = rhs.val;
+
+    let q = a / b;
+    FixedPoint { val: a - q * b }
+}
+
+Rem!(FixedPoint, FixedPoint => FixedPoint, { fixed_point_rem });
+
+fn fixed_point_sub(lhs: &FixedPoint, rhs: &FixedPoint) -> FixedPoint {
+    FixedPoint {
+        val: lhs.val - rhs.val,
     }
 }
 
-impl Div<FixedPoint> for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn div(self, rhs: FixedPoint) -> Self::Output {
-        self / &rhs
-    }
-}
-
-impl Div<&FixedPoint> for FixedPoint {
-    type Output = FixedPoint;
-
-    fn div(self, rhs: &FixedPoint) -> Self::Output {
-        &self / rhs
-    }
-}
-
-impl Div for &FixedPoint {
-    type Output = FixedPoint;
-
-    #[contracts::requires(rhs.val != 0)]
-    fn div(self, rhs: &FixedPoint) -> Self::Output {
-        let a = self.val; 
-        let b = rhs.val;
-
-        let q = a / b;
-        let r = a % b;
-        let frac = (r << 8) / b;
-        
-        FixedPoint { val: (q << 8) + frac }
-    }
-}
-
-impl Mul for FixedPoint {
-    type Output = FixedPoint;
-
-    fn mul(self, rhs: FixedPoint) -> Self::Output {
-        &self * &rhs
-    }
-}
-
-impl Mul<FixedPoint> for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn mul(self, rhs: FixedPoint) -> Self::Output {
-        self * &rhs
-    }
-}
-
-impl Mul<&FixedPoint> for FixedPoint {
-    type Output = FixedPoint;
-
-    fn mul(self, rhs: &FixedPoint) -> Self::Output {
-        &self * rhs
-    }
-}
-
-impl Mul for &FixedPoint {
-    type Output = FixedPoint;
-
-    #[contracts::requires({
-        let a = self.val;
-        let b = rhs.val;
-        b == 0 || a == 0 ||
-        (a <= i128::MAX / b && a >= i128::MIN / b)
-    })]
-    fn mul(self, rhs: &FixedPoint) -> Self::Output {
-        FixedPoint {
-            val: self.val * (rhs.val >> 8),
-        }
-    }
-}
-
-impl Neg for FixedPoint {
-    type Output = FixedPoint;
-
-    fn neg(self) -> Self::Output {
-        -&self
-    }
-}
-
-impl Neg for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn neg(self) -> Self::Output {
-        FixedPoint { val: -self.val }
-    }
-}
-
-impl Rem for FixedPoint {
-    type Output = FixedPoint;
-
-    fn rem(self, rhs: FixedPoint) -> Self::Output {
-        &self % &rhs
-    }
-}
-
-impl Rem<FixedPoint> for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn rem(self, rhs: FixedPoint) -> Self::Output {
-        self % &rhs
-    }
-}
-
-impl Rem<&FixedPoint> for FixedPoint {
-    type Output = FixedPoint;
-
-    fn rem(self, rhs: &FixedPoint) -> Self::Output {
-        &self % rhs
-    }
-}
-
-impl Rem for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn rem(self, rhs: &FixedPoint) -> Self::Output {
-        let a = self.val;
-        let b = rhs.val;
-
-        let q = a / b;
-        FixedPoint { val: a - q * b }
-    }
-}
-
-impl Sub for FixedPoint {
-    type Output = FixedPoint;
-
-    fn sub(self, rhs: FixedPoint) -> Self::Output {
-        &self - &rhs
-    }
-}
-
-impl Sub<FixedPoint> for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn sub(self, rhs: FixedPoint) -> Self::Output {
-        self - &rhs
-    }
-}
-
-impl Sub<&FixedPoint> for FixedPoint {
-    type Output = FixedPoint;
-
-    fn sub(self, rhs: &FixedPoint) -> Self::Output {
-        &self - rhs
-    }
-}
-
-impl Sub for &FixedPoint {
-    type Output = FixedPoint;
-
-    fn sub(self, rhs: &FixedPoint) -> Self::Output {
-        FixedPoint {
-            val: self.val - rhs.val,
-        }
-    }
-}
+Sub!(FixedPoint, FixedPoint => FixedPoint, { fixed_point_sub });

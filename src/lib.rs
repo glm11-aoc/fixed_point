@@ -1,5 +1,5 @@
-#![feature(contracts)]
 mod fixed_point;
+mod macros;
 pub use fixed_point::FixedPoint;
 
 #[cfg(test)]
@@ -8,7 +8,7 @@ mod tests {
 
     #[test]
     #[should_panic(expected = "attempt to divide by zero")]
-    fn div_by_zero(){
-        let _ = FixedPoint{val:0}/FixedPoint{val:0};
+    fn div_by_zero() {
+        let _ = FixedPoint::new(1) / FixedPoint::new(0);
     }
 }
